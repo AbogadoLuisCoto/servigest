@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum NombreRol {
+  ADMINISTRADOR
+  COORDINADOR
+  TECNICO
+  CLIENTE
+}
+
+model Rol {
+  id          Int       @id @default(autoincrement())
+  nombre      NombreRol @unique
+  descripcion String?
+  usuarios    Usuario[]
+  creadoEn    DateTime  @default(now()) @map("creado_en")
+
+  @@map("roles")
+}
+
+model Usuario {
+  id                  Int                   @id @default(autoincrement())
+  nombre              String
+  email               String                @unique
+  passwordHash        String                @map("password_hash")
+  activo              Boolean               @default(true)
+  rolId               Int                   @map("rol_id")
+  rol                 Rol                   @relation(fields: [rolId], references: [id])
+  tokensRestablecer   TokenRestablecimiento[]
+  creadoEn            DateTime              @default(now()) @map("creado_en")
+  actualizadoEn       DateTime              @updatedAt @map("actualizado_en")
+
+  @@map("usuarios")
+}
+
+model TokenRestablecimiento {
+  id          Int       @id @default(autoincrement())
+  tokenHash   String    @unique @map("token_hash")
+  usuarioId   Int       @map("usuario_id")
+  usuario     Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  expiraEn    DateTime  @map("expira_en")
+  usadoEn     DateTime? @map("usado_en")
+  creadoEn    DateTime  @default(now()) @map("creado_en")
+
+  @@map("tokens_restablecimiento")
+}
